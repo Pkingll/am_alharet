@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اختبار حزب البقرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Amiri Quran', serif;
+  color:#fff;
+  text-align:center;
+  background:#000;
+}
+
+/* شاشة الانتقالية */
+#splash{
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background:url('https://a.top4top.io/p_35502gcef0.jpg') no-repeat center center fixed;
+  background-size:cover;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  z-index:9999;
+  opacity:1;
+  transition: opacity 1s ease;
+}
+#splash h1{
+  font-size:2.5rem;
+  text-shadow:0 0 15px rgba(0,0,0,0.7);
+  margin-bottom:25px;
+  opacity:0;
+  transform: translateY(-20px);
+  animation: fadeInTitle 1s forwards;
+}
+#splash p{
+  font-size:2rem;
+  font-weight:bold;
+  opacity:0;
+  transform: translateY(20px);
+  animation: fadeInName 1s forwards;
+  animation-delay:0.5s;
+}
+@keyframes fadeInTitle{to {opacity:1; transform: translateY(0);}}
+@keyframes fadeInName{to {opacity:1; transform: translateY(0);}}
+
+/* الشاشة الرئيسية */
+#mainScreen{
+  min-height:100vh;
+  background:url('https://a.top4top.io/p_35502gcef0.jpg') no-repeat center center fixed;
+  background-size:cover;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:30px;
+}
+
+/* عناصر التطبيق */
+.container{
+  width:95%;
+  margin:10px auto;
+  background:rgba(0,0,0,0.35);
+  backdrop-filter:blur(6px);
+  border-radius:20px;
+  padding:25px;
+  display:none;
+}
+input, select, textarea, button{
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  border:none;
+  border-radius:12px;
+  font-size:1.2rem;
+  outline:none;
+}
+input, select, textarea{background:rgba(255,255,255,0.2);color:#fff;text-align:center;}
+::placeholder{color:#ddd;}
+button{
+  background:rgba(0,150,255,0.35);
+  color:#fff;
+  cursor:pointer;
+  font-weight:bold;
+  transition:0.3s;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+}
+button:hover{background:rgba(0,150,255,0.6);}
+.verse{
+  background:rgba(0,0,0,0.3);
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:20px;
+  font-size:1.5rem;
+  line-height:2.5rem;
+}
+#errorsList{
+  text-align:right;
+  margin-top:15px;
+}
+#errorItem{
+  margin-bottom:10px;
+  padding:10px;
+  background:rgba(255,255,255,0.1);
+  border-radius:8px;
+}
+</style>
+</head>
+<body>
+
+<!-- شاشة الانتقالية -->
+<div id="splash">
+  <h1>مراجعة وتثبيت الحزب الأول من البقرة</h1>
+  <p>أم ألحارث</p>
+</div>
+
+<!-- الشاشة الرئيسية -->
+<div id="mainScreen">
+  <!-- شاشة البداية -->
+  <div class="container" id="startScreen">
+    <input type="text" id="username" placeholder="أدخل اسمك">
+    <select id="level">
+      <option value="5">المستوى الأول - 5 مواضع</option>
+      <option value="10">المستوى الثاني - 10 مواضع</option>
+      <option value="15">المستوى الثالث - 15 موضعاً</option>
+    </select>
+    <button onclick="startQuiz()">ابدأ الاختبار</button>
+  </div>
+
+  <!-- شاشة الأسئلة -->
+  <div class="container" id="quizScreen">
+    <div class="verse" id="questionText"></div>
+    <textarea id="answer" rows="4" placeholder="اكتب الأخطاء التي وقعت بها (حفظ/أحكام)..."></textarea>
+    <button onclick="nextQuestion()">التالي</button>
+  </div>
+
+  <!-- شاشة النتائج -->
+  <div class="container" id="resultScreen">
+    <div id="resultContent">
+      <h1>ۅٛفقڪ أݪݪه ݪمأ يحبٰه ۅٛيࢪضى</h1>
+      <h2 id="finalName"></h2>
+      <h3>ملخص الأخطاء حسب الأسئلة:</h3>
+      <div id="errorsList"></div>
+    </div>
+    <button onclick="shareOnWhatsApp()">مشاركة على واتساب</button>
+    <button onclick="exitQuiz()">خروج</button>
+  </div>
+</div>
+
+<script>
+// قائمة الآيات
+const questions = [
+"الم ۝ ذَٰلِكَ الْكِتَابُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ",
+"إِنَّ الَّذِينَ كَفَرُوا سَوَاءٌ عَلَيْهِمْ أَأَنذَرْتَهُمْ أَمْ لَمْ تُنذِرْهُمْ لَا يُؤْمِنُونَ",
+"وَبَشِّرِ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ أَنَّ لَهُمْ جَنَّاتٍ تَجْرِي...",
+"إِنَّ اللَّهَ لَا يَسْتَحْيِي أَنْ يَضْرِبَ مَثَلًا مَا بَعُوضَةً فَمَا فَوْقَهَا...",
+"الَّذِينَ يَنقُضُونَ عَهْدَ اللَّهِ مِن بَعْدِ مِيثَاقِهِ...",
+"كَيْفَ تَكْفُرُونَ بِاللَّهِ وَكُنتُمْ أَمْوَاتًا فَأَحْيَاكُمْ...",
+"ثُمَّ اسْتَوَىٰ إِلَى السَّمَاءِ فَسَوَّاهُنَّ سَبْعَ سَمَاوَاتٍ...",
+"وَإِذْ قَالَ رَبُّكَ لِلْمَلَائِكَةِ إِنِّي جَاعِلٌ فِي الْأَرْضِ خَلِيفَةً...",
+"وَعَلَّمَ آدَمَ الْأَسْمَاءَ كُلَّهَا ثُمَّ عَرَضَهُمْ عَلَى الْمَلَائِكَةِ...",
+"وَإِذْ قُلْنَا لِلْمَلَائِكَةِ اسْجُدُوا لِآدَمَ..."
+];
+
+let username="", selectedLevel=5, currentQuestion=0, totalQuestions=0, errors=[];
+
+// شاشة الانتقالية 3 ثواني
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const splash=document.getElementById('splash');
+    splash.style.opacity='0';
+    setTimeout(()=>{
+      splash.style.display='none';
+      document.getElementById('startScreen').style.display='block';
+    },1000);
+  },3000);
+});
+
+function startQuiz(){
+  username=document.getElementById("username").value.trim();
+  selectedLevel=parseInt(document.getElementById("level").value);
+  if(username===""){alert("من فضلك أدخل اسمك.");return;}
+  totalQuestions=selectedLevel;currentQuestion=0;errors=[];
+  document.getElementById("startScreen").style.display="none";
+  document.getElementById("quizScreen").style.display="block";
+  loadQuestion();
+}
+
+function loadQuestion(){
+  if(currentQuestion<totalQuestions){
+    document.getElementById("questionText").innerText=questions[currentQuestion];
+    document.getElementById("answer").value="";
+  }else showResult();
+}
+
+function nextQuestion(){
+  let ans=document.getElementById("answer").value;
+  errors.push({verse:questions[currentQuestion],error:ans||"بدون ملاحظات"});
+  currentQuestion++;
+  loadQuestion();
+}
+
+function showResult(){
+  document.getElementById("quizScreen").style.display="none";
+  document.getElementById("resultScreen").style.display="block";
+  document.getElementById("finalName").innerText="المشترك: "+username;
+  let errorsList=document.getElementById("errorsList");
+  errorsList.innerHTML="";
+  errors.forEach((item,index)=>{
+    let div=document.createElement("div");
+    div.id="errorItem";
+    div.innerHTML=`<b>السؤال ${index+1}:</b> ${item.verse}<br><b>الملاحظة:</b> ${item.error}`;
+    errorsList.appendChild(div);
+  });
+}
+
+function exitQuiz(){location.reload();}
+
+function shareOnWhatsApp(){
+  html2canvas(document.querySelector("#resultContent")).then(canvas=>{
+    canvas.toBlob(function(blob){
+      let file = new File([blob], "result.png",{type:"image/png"});
+      let url = URL.createObjectURL(file);
+      window.open(`https://api.whatsapp.com/send?text=نتيجتي: ${url}`);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
